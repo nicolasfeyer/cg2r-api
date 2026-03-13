@@ -1,0 +1,1042 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Elections API",
+        "description": "A read-only REST API providing historical electoral data for the canton of Fribourg (Switzerland). Covers legislative (Grand Conseil) and executive (Conseil d'État) elections, seat allocations via Hare and Hagenbach-Bischoff methods, panachage details, and candidate career tracking.",
+        "license": {
+            "name": "CC-BY-NC-4.0",
+            "url": "https://creativecommons.org/licenses/by-nc/4.0/"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/api",
+            "description": "API Server"
+        }
+    ],
+    "paths": {
+        "/elections/candidacy/{power}/{year}/scatter": {
+            "get": {
+                "tags": [
+                    "Candidacies"
+                ],
+                "summary": "Get candidate scatter data for a specific election year",
+                "description": "Returns votes, age, gender, and relative performance for every candidate in the given election.",
+                "operationId": "getCandidateScatterByYear",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2021
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Candidate scatter data ordered by relative performance descending",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CandidateScatter"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/candidacy/{power}/scatter": {
+            "get": {
+                "tags": [
+                    "Candidacies"
+                ],
+                "summary": "Get candidate scatter data across all election years",
+                "operationId": "getCandidateScatterAllYears",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Candidate scatter data for all years",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CandidateScatter"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/candidacy/search": {
+            "get": {
+                "tags": [
+                    "Candidacies"
+                ],
+                "summary": "Search candidates by name or profession",
+                "operationId": "searchCandidate",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Search term (minimum 3 characters)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 3,
+                            "example": "Dupont"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Matching people grouped by person_id",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "properties": {
+                                            "person_id": {
+                                                "type": "integer",
+                                                "example": 42
+                                            },
+                                            "known_names": {
+                                                "type": "string",
+                                                "example": "DUPONT Marie $$$ DUPONT-ROCHAT Marie"
+                                            },
+                                            "known_professions": {
+                                                "type": "string",
+                                                "nullable": true
+                                            },
+                                            "total_campaigns": {
+                                                "type": "integer",
+                                                "example": 3
+                                            },
+                                            "last_campaign_year": {
+                                                "type": "integer",
+                                                "example": 2021
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Search term too short",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/person/results": {
+            "get": {
+                "tags": [
+                    "People"
+                ],
+                "summary": "Get the full election career for a person",
+                "description": "Returns every election the person participated in, with their panachage breakdown per election.",
+                "operationId": "getPeopleResults",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "query",
+                        "description": "Person identifier",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 42
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Career data keyed by election year",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/person/weathercock": {
+            "get": {
+                "tags": [
+                    "People"
+                ],
+                "summary": "Get candidates who changed party affiliation across elections",
+                "description": "A \"weathercock\" is a person who ran under at least two different parties across multiple legislative elections.",
+                "operationId": "getPeopleWeathercock",
+                "responses": {
+                    "200": {
+                        "description": "List of weathercock candidates",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "properties": {
+                                            "person_id": {
+                                                "type": "integer",
+                                                "example": 42
+                                            },
+                                            "known_names": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "total_elections": {
+                                                "type": "integer",
+                                                "example": 3
+                                            },
+                                            "history": {
+                                                "type": "array",
+                                                "items": {
+                                                    "properties": {
+                                                        "year": {
+                                                            "type": "integer",
+                                                            "example": 2016
+                                                        },
+                                                        "name": {
+                                                            "type": "string",
+                                                            "example": "DUPONT Marie"
+                                                        },
+                                                        "list_id": {
+                                                            "type": "integer",
+                                                            "example": 17
+                                                        },
+                                                        "elected": {
+                                                            "type": "boolean",
+                                                            "example": false
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/{power}": {
+            "get": {
+                "tags": [
+                    "Elections"
+                ],
+                "summary": "List all elections for a given power type",
+                "operationId": "listElectionYears",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "description": "Type of political power",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of elections ordered by date descending",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Election"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/{power}/{year}/summary": {
+            "get": {
+                "tags": [
+                    "Results"
+                ],
+                "summary": "Get the seat allocation summary for a specific election",
+                "description": "Returns seat counts per list, computed with the Hare quota (≤ 2001) or Hagenbach-Bischoff quota (> 2001).",
+                "operationId": "getElectionSummary",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "description": "Election year",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2021
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Seat summary",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "election_year",
+                                        "total_seats",
+                                        "results"
+                                    ],
+                                    "properties": {
+                                        "election_year": {
+                                            "type": "integer",
+                                            "example": 2021
+                                        },
+                                        "total_seats": {
+                                            "type": "integer",
+                                            "example": 110
+                                        },
+                                        "results": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ElectionSeatSummary"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/{power}/{year}/lists": {
+            "get": {
+                "tags": [
+                    "Elections"
+                ],
+                "summary": "List all party lists participating in an election",
+                "operationId": "listsByElectionYear",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2021
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lists ordered by list number",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ElectionList"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid query parameters"
+                    }
+                }
+            }
+        },
+        "/elections/{power}/{year}/{list_no}/results": {
+            "get": {
+                "tags": [
+                    "Results"
+                ],
+                "summary": "Get detailed candidate results for a specific list",
+                "description": "Returns each candidate with their panachage breakdown: votes received from each list, from blank ballots, and from compact ballots.",
+                "operationId": "getDetailedResults",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2021
+                        }
+                    },
+                    {
+                        "name": "list_no",
+                        "in": "path",
+                        "description": "List number",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Candidate results ordered by total votes descending",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ElectionDetailedResult"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/{power}/{year}/voting-details": {
+            "get": {
+                "tags": [
+                    "Analysis"
+                ],
+                "summary": "Get the full voting breakdown (suffrage counts) per list",
+                "description": "Breaks down each list's total votes into: nominative modified, nominative without header, nominative compact, supplementary compact, supplementary modified, and grand total.",
+                "operationId": "getVotingDetails",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2021
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Voting detail rows per list"
+                    }
+                }
+            }
+        },
+        "/elections/{power}/{year}/external-details": {
+            "get": {
+                "tags": [
+                    "Analysis"
+                ],
+                "summary": "Get cross-list vote transfers for an election (panachage matrix)",
+                "description": "Returns for each target list how many votes it received from each source list and from blank ballots.",
+                "operationId": "getExternalSupportDetails",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2021
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Panachage matrix",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "description": "One entry per receiving list, with columns for each source",
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        },
+                                        "sources": {
+                                            "description": "List of all donor list numbers",
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/{power}/{year}/trade-balance": {
+            "get": {
+                "tags": [
+                    "Analysis"
+                ],
+                "summary": "Get the vote trade balance for each list",
+                "description": "Returns incoming votes (received from other lists), outgoing votes (given to other lists), and the net score for each list.",
+                "operationId": "getTradeBalance",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2021
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Trade balance per list"
+                    }
+                }
+            }
+        },
+        "/elections/{power}/seats-evolution": {
+            "get": {
+                "tags": [
+                    "Analysis"
+                ],
+                "summary": "Get seat count evolution across all elections for a power type",
+                "description": "Returns for each election year a map of party group → seats won and votes obtained.",
+                "operationId": "getSeatsEvolution",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Nested object keyed by year → party group → { seats, votes, listId }",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/{power}/candidates-evolution": {
+            "get": {
+                "tags": [
+                    "Analysis"
+                ],
+                "summary": "Get elected candidates evolution across all elections",
+                "description": "Returns a map of year → person_id → candidate data, plus a people metadata map.",
+                "operationId": "getCandidatesEvolution",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Evolution object with elected candidates per year",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "evolution": {
+                                            "description": "Keyed by year → person_id → candidate data",
+                                            "type": "object"
+                                        },
+                                        "people": {
+                                            "description": "Keyed by person_id → { name, gender, age }",
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/elections/parties-meta": {
+            "get": {
+                "tags": [
+                    "Elections"
+                ],
+                "summary": "Get all parties with their historical names and colors",
+                "operationId": "getPartiesMeta",
+                "responses": {
+                    "200": {
+                        "description": "List of party history records"
+                    }
+                }
+            }
+        },
+        "/elections/{power}/lists-meta": {
+            "get": {
+                "tags": [
+                    "Elections"
+                ],
+                "summary": "Get metadata for all lists of a power type across all elections",
+                "operationId": "getListsMeta",
+                "parameters": [
+                    {
+                        "name": "power",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "legislative",
+                                "executive"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Object keyed by list_id containing list metadata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "CandidateScatter": {
+                "description": "Candidate data point for scatter-plot visualisation",
+                "properties": {
+                    "election_year": {
+                        "type": "integer",
+                        "example": 2021
+                    },
+                    "candidacy_id": {
+                        "type": "integer",
+                        "example": 1042
+                    },
+                    "ballot_name": {
+                        "type": "string",
+                        "example": "DUPONT Marie"
+                    },
+                    "list_number": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "party_name": {
+                        "type": "string",
+                        "example": "PSF"
+                    },
+                    "gender": {
+                        "type": "string",
+                        "enum": [
+                            "M",
+                            "F"
+                        ],
+                        "example": "F"
+                    },
+                    "age": {
+                        "type": "integer",
+                        "example": 42
+                    },
+                    "elected": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "incumbent": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "total_votes": {
+                        "type": "integer",
+                        "example": 873
+                    },
+                    "relative_performance": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 112.5
+                    }
+                },
+                "type": "object"
+            },
+            "Election": {
+                "description": "An election event",
+                "required": [
+                    "election_date",
+                    "election_year",
+                    "label",
+                    "available",
+                    "seats"
+                ],
+                "properties": {
+                    "election_date": {
+                        "description": "Full date of the election",
+                        "type": "string",
+                        "example": "2021-11-28"
+                    },
+                    "election_year": {
+                        "description": "Year of the election",
+                        "type": "integer",
+                        "example": 2021
+                    },
+                    "label": {
+                        "description": "Human-readable election label",
+                        "type": "string",
+                        "example": "Elections cantonales 2021"
+                    },
+                    "available": {
+                        "description": "Whether electoral data is available via the API",
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "info": {
+                        "description": "Optional informational note about the election",
+                        "type": "string",
+                        "example": null,
+                        "nullable": true
+                    },
+                    "warning": {
+                        "description": "Optional warning note about data completeness",
+                        "type": "string",
+                        "example": null,
+                        "nullable": true
+                    },
+                    "seats": {
+                        "description": "Total number of seats at stake",
+                        "type": "integer",
+                        "example": 110
+                    }
+                },
+                "type": "object"
+            },
+            "ElectionDetailedResult": {
+                "description": "Detailed ballot result for a single candidate, including panachage (cross-list votes)",
+                "required": [
+                    "no_candidate",
+                    "name",
+                    "incumbent",
+                    "list_votes",
+                    "without_header",
+                    "compact",
+                    "total"
+                ],
+                "properties": {
+                    "no_candidate": {
+                        "description": "Candidate number on the ballot (e.g. \"03.02\")",
+                        "type": "string",
+                        "example": "03.02"
+                    },
+                    "name": {
+                        "description": "Candidate full name as it appears on the ballot",
+                        "type": "string",
+                        "example": "DUPONT Marie"
+                    },
+                    "incumbent": {
+                        "description": "Whether the candidate was an incumbent at the time of the election",
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "party_if_alliance": {
+                        "description": "Party identifier for alliance lists (null if not an alliance)",
+                        "type": "integer",
+                        "example": 5,
+                        "nullable": true
+                    },
+                    "list_votes": {
+                        "description": "Votes received from each list, keyed by list number",
+                        "type": "object",
+                        "example": {
+                            "1": 120,
+                            "3": 45
+                        },
+                        "additionalProperties": {
+                            "type": "integer"
+                        }
+                    },
+                    "without_header": {
+                        "description": "Votes received from ballots without a list header",
+                        "type": "integer",
+                        "example": 8
+                    },
+                    "compact": {
+                        "description": "Votes received from compact (straight-ticket) ballots",
+                        "type": "integer",
+                        "example": 200
+                    },
+                    "total": {
+                        "description": "Total votes received across all sources",
+                        "type": "integer",
+                        "example": 373
+                    }
+                },
+                "type": "object"
+            },
+            "ElectionList": {
+                "description": "A party list participating in an election",
+                "required": [
+                    "id",
+                    "list_number"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Unique list identifier",
+                        "type": "integer",
+                        "example": 42
+                    },
+                    "list_number": {
+                        "description": "List number on the ballot",
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "list_label": {
+                        "description": "Full list label",
+                        "type": "string",
+                        "example": "Parti Socialiste Fribourgeois",
+                        "nullable": true
+                    },
+                    "short_label": {
+                        "description": "Short label / abbreviation",
+                        "type": "string",
+                        "example": "PSF",
+                        "nullable": true
+                    },
+                    "color": {
+                        "description": "Display color in hex format",
+                        "type": "string",
+                        "example": "#E3001B",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "ElectionSeatSummary": {
+                "description": "Seat allocation result for a single list in an election",
+                "required": [
+                    "list_number",
+                    "list_label",
+                    "short_label",
+                    "party_votes",
+                    "seats_won",
+                    "positioning",
+                    "color"
+                ],
+                "properties": {
+                    "list_number": {
+                        "description": "List number on the ballot",
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "list_label": {
+                        "description": "Full list label",
+                        "type": "string",
+                        "example": "Parti Socialiste Fribourgeois"
+                    },
+                    "short_label": {
+                        "description": "Short label / abbreviation",
+                        "type": "string",
+                        "example": "PSF"
+                    },
+                    "party_votes": {
+                        "description": "Total weighted votes obtained by the list",
+                        "type": "integer",
+                        "example": 15420
+                    },
+                    "seats_won": {
+                        "description": "Number of seats won after allocation",
+                        "type": "integer",
+                        "example": 17
+                    },
+                    "positioning": {
+                        "description": "Left-right political positioning score",
+                        "type": "integer",
+                        "example": 30
+                    },
+                    "color": {
+                        "description": "Display color in hex format",
+                        "type": "string",
+                        "example": "#E3001B"
+                    }
+                },
+                "type": "object"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Elections",
+            "description": "Election metadata and year listings"
+        },
+        {
+            "name": "Results",
+            "description": "Seat allocations and detailed ballot results"
+        },
+        {
+            "name": "Analysis",
+            "description": "Statistical analyses: panachage, trade balance, temporal evolution"
+        },
+        {
+            "name": "Candidacies",
+            "description": "Candidate scatter plots and search"
+        },
+        {
+            "name": "People",
+            "description": "Individual candidate career tracking"
+        }
+    ]
+}
