@@ -6,6 +6,8 @@
 
 A headless REST API built with **Laravel 12** that exposes historical electoral data for the election results of the city of Fribourg from 1996 to 2026. It covers both **legislative** (Conseil général) and **executive** (Conseil communal) elections, including seat allocations, detailed panachage results, and candidate career tracking.
 
+> 🖥️ **Frontend:** The companion web application is available at [github.com/nicolasfeyer/cg2r](https://github.com/nicolasfeyer/cg2r).
+
 ---
 
 ## ✨ Features
@@ -43,10 +45,12 @@ composer install
 cp .env.example .env
 php artisan key:generate
 
-# 4. Configure your database in .env, then run migrations
-php artisan migrate
+# 4. Configure your database in .env, then import the schema
+mysql -u root -p your_database < schema.sql
 
-# 5. Start the development server
+# 5. Request the dataset from the author and import it (see "Database" section below)
+
+# 6. Start the development server
 php artisan serve
 ```
 
@@ -111,7 +115,7 @@ All routes are prefixed with `/api`.
 
 ## 🗄️ Database Schema
 
-The API reads from the following tables (read-only):
+The schema is available in [`schema.sql`](schema.sql) and covers the following tables:
 
 - `elections` – Election events
 - `lists` – Party lists per election
@@ -120,6 +124,8 @@ The API reads from the following tables (read-only):
 - `modified_ballot_results` – Panachage vote counts
 - `list_party_affiliation` – List ↔ party links
 - `parties` + `party_history` – Party identities over time
+
+> **⚠️ Data not included** – Only the database schema is provided in this repository. To obtain the actual dataset, please contact the author to request access to the data.
 
 ---
 
